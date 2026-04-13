@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Panel Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Montserrat', sans-serif;
+  background: linear-gradient(135deg, #1d3557, #457b9d);
+  color: white;
+}
+
+/* TITULO */
+h1 {
+  text-align: center;
+  padding: 20px;
+  font-size: 2rem;
+}
+
+/* CONTENEDOR */
+#adminPosts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px,1fr));
+  gap: 20px;
+  padding: 20px;
+}
+
+/* TARJETA */
+.card {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  border-radius: 15px;
+  padding: 15px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  transition: 0.3s;
+}
+
+.card:hover {
+  transform: translateY(-5px) scale(1.02);
+}
+
+/* BOTONES */
+.btn {
+  border: none;
+  padding: 10px;
+  margin-top: 10px;
+  width: 48%;
+  cursor: pointer;
+  border-radius: 10px;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+/* APROBAR */
+.aprobar {
+  background: #06d6a0;
+  color: black;
+}
+.aprobar:hover {
+  background: #00ffbf;
+  box-shadow: 0 0 10px #00ffbf;
+  transform: scale(1.05);
+}
+
+/* ELIMINAR */
+.eliminar {
+  background: #ef476f;
+  color: white;
+}
+.eliminar:hover {
+  background: #ff004c;
+  box-shadow: 0 0 10px #ff004c;
+  transform: scale(1.05);
+}
+
+/* IMAGEN */
+img {
+  width: 100%;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🛠 Panel de Administración</h1>
+<div id="adminPosts">Cargando...</div>
+
+<!-- 🔥 FIREBASE (IGUAL QUE comunidad.html) -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, deleteDoc }
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+/* 🔑 PEGA TU CONFIG AQUÍ */
+const firebaseConfig = {
+  apiKey: "AIzaSyClfQTEAqySi0Shxqj9NGx1mQzgOptLd2Y",
+  authDomain: "nutri-pluss-proyect.firebaseapp.com",
+  projectId: "nutri-pluss-proyect",
+  storageBucket: "nutri-pluss-proyect.firebasestorage.app",
+  messagingSenderId: "1049479676661",
+  appId: "1:1049479676661:web:2b5ab51b79f4b9336c7bbc"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* 🚀 CARGAR POSTS */
+const container = document.getElementById("adminPosts");
+
+const q = query(
+  collection(db, "posts"),
+  where("estado", "==", "pendiente")
+);
+
+onSnapshot(q, snapshot => {
+  container.innerHTML = "";
+
+  if (snapshot.empty) {
+    container.innerHTML = "<p>No hay publicaciones pendientes</p>";
+    return;
+  }
+
+  snapshot.forEach(docSnap => {
+    const post = docSnap.data();
+
+    const div = document.createElement("div");
+    div.className = "card";
+
+    div.innerHTML = `
+      <h3>${post.nombre} ${post.apellido}</h3>
+      <p>${post.texto}</p>
+      <p>⭐ ${post.estrellas || 0}</p>
+      ${post.media?.[0]?.url ? `<img src="${post.media[0].url}">` : ""}
+      <div style="display:flex; justify-content:space-between;">
+        <button class="btn aprobar">Aprobar</button>
+        <button class="btn eliminar">Eliminar</button>
+      </div>
+    `;
+
+    /* BOTÓN APROBAR */
+    div.querySelector(".aprobar").onclick = async () => {
+      await updateDoc(doc(db, "posts", docSnap.id), {
+        estado: "aprobado"
+      });
+    };
+
+    /* BOTÓN ELIMINAR */
+    div.querySelector(".eliminar").onclick = async () => {
+      await deleteDoc(doc(db, "posts", docSnap.id));
+    };
+
+    container.appendChild(div);
+  });
+});
+</script>
+
+</body>
+</html>
